@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Задачи по алгоритму Беллмана-Форда</title>
+  <style>
+    :root {
+      --bg: #f6f1e8;
+      --card: #fffdf8;
+      --text: #1f2933;
+      --muted: #5b6773;
+      --accent: #c76b29;
+      --accent-soft: #f0d5bf;
+      --border: #dfd2c2;
+      --ok: #216869;
+      --warn: #8b5a18;
+      --error: #a12d2d;
+      --error-bg: #fff0f0;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, #fff7e9 0, transparent 28%),
+        linear-gradient(180deg, #f8f2e8 0%, #f2e8da 100%);
+    }
+
+    .wrap {
+      width: min(1100px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 32px 0 48px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      line-height: 1.05;
+      color: #4f2f1f;
+    }
+
+    .lead,
+    .note {
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .lead {
+      max-width: 760px;
+      margin: 0 0 24px;
+      font-size: 1.05rem;
+    }
+
+    .grid {
+      display: grid;
+      gap: 18px;
+    }
+
+    .card {
+      background: rgba(255, 253, 248, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 16px 40px rgba(116, 77, 44, 0.08);
+    }
+
+    .label {
+      display: inline-block;
+      margin-bottom: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #7a421e;
+      font-size: 0.9rem;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.4rem;
+      color: #63391f;
+    }
+
+    .section-title {
+      margin: 16px 0 8px;
+      color: #744629;
+      font-size: 1rem;
+    }
+
+    textarea,
+    .result {
+      width: 100%;
+      border-radius: 14px;
+      padding: 14px;
+      line-height: 1.5;
+      font-size: 1rem;
+    }
+
+    textarea {
+      min-height: 170px;
+      resize: vertical;
+      border: 1px solid #cbb8a1;
+      background: #2a211f;
+      color: #f9f4ec;
+      font-family: Consolas, "Courier New", monospace;
+    }
+
+    .result {
+      border-left: 5px solid var(--accent);
+      background: #fff7ef;
+      min-height: 88px;
+    }
+
+    .result strong {
+      color: var(--ok);
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 16px;
+      background: var(--accent);
+      color: #fffaf5;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+
+    button.secondary {
+      background: #8d7358;
+    }
+
+    .hint {
+      margin-top: 10px;
+      color: var(--warn);
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .note {
+      margin-top: 24px;
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 720px) {
+      .wrap {
+        width: min(100% - 20px, 1000px);
+        padding-top: 20px;
+      }
+
+      .card {
+        padding: 18px;
+      }
+
+      textarea {
+        min-height: 200px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Решение задач по алгоритму Беллмана-Форда</h1>
+    <p class="lead">
+      В каждой задаче входные данные можно редактировать прямо в поле
+      <code>&lt;textarea&gt;</code>, а затем пересчитывать ответ кнопкой.
+    </p>
+
+    <section class="grid">
+      <article class="card">
+        <div class="label">Задача 1</div>
+        <h2>Базовый пример с отрицательным весом</h2>
+        <div class="section-title">Входные данные</div>
+        <textarea id="task1Input">A B 4
+A C 2
+B C -1
+B D 5
+C D 8
+C E 10
+D E 2</textarea>
+        <div class="controls">
+          <button data-task="1">Решить задачу 1</button>
+        </div>
+        <div class="hint">Формат: каждая строка это "от куда вес".</div>
+        <div class="section-title">Результат программы</div>
+        <div id="task1Result" class="result"></div>
+      </article>
+
+      <article class="card">
+        <div class="label">Задача 2</div>
+        <h2>Обнаружение цикла отрицательного веса</h2>
+        <div class="section-title">Входные данные</div>
+        <textarea id="task2Input">A B 1
+B C -1
+C A -1</textarea>
+        <div class="controls">
+          <button data-task="2">Решить задачу 2</button>
+        </div>
+        <div class="hint">Формат такой же: "от куда вес".</div>
+        <div class="section-title">Результат программы</div>
+        <div id="task2Result" class="result"></div>
+      </article>
+
+      <article class="card">
+        <div class="label">Задача 3</div>
+        <h2>Кратчайший путь с отрицательными рёбрами</h2>
+        <div class="section-title">Входные данные</div>
+        <textarea id="task3Input">S A 4
+S B 3
+A B -2
+B A 1
+B C 2
+C F 1
+A F 5</textarea>
+        <div class="controls">
+          <button data-task="3">Решить задачу 3</button>
+        </div>
+        <div class="hint">Старт и финиш для этой задачи зафиксированы: S → F.</div>
+        <div class="section-title">Результат программы</div>
+        <div id="task3Result" class="result"></div>
+      </article>
+
+      <article class="card">
+        <div class="label">Задача 4</div>
+        <h2>Матрица смежности</h2>
+        <div class="section-title">Входные данные</div>
+        <textarea id="task4Input">0 5 0 0
+0 0 -3 0
+0 0 0 4
+2 0 0 0</textarea>
+        <div class="controls">
+          <button data-task="4">Решить задачу 4</button>
+        </div>
+        <div class="hint">Формат: матрица, числа через пробел, ноль означает отсутствие ребра.</div>
+        <div class="section-title">Результат программы</div>
+        <div id="task4Result" class="result"></div>
+      </article>
+
+      <article class="card">
+        <div class="label">Задача 5</div>
+        <h2>Восстановление пути</h2>
+        <div class="section-title">Входные данные</div>
+        <textarea id="task5Input">A B 3
+A C 5
+B C -2
+B D 1
+C D 4</textarea>
+        <div class="controls">
+          <button data-task="5">Решить задачу 5</button>
+        </div>
+        <div class="hint">Старт и финиш для этой задачи: A → D.</div>
+        <div class="section-title">Результат программы</div>
+        <div id="task5Result" class="result"></div>
+      </article>
+    </section>
+
+    <p class="note">
+      При изменении входных данных страница пересчитывает ответ по новому графу.
+    </p>
+  </main>
+
+  <script>
+    function collectVertices(edges) {
+      const set = new Set();
+      for (const edge of edges) {
+        set.add(edge.from);
+        set.add(edge.to);
+      }
+      return Array.from(set);
+    }
+
+    function bellmanFord(vertices, edges, start) {
+      const distances = {};
+      const previous = {};
+      let witnessEdge = null;
+
+      for (const vertex of vertices) {
+        distances[vertex] = Infinity;
+        previous[vertex] = null;
+      }
+
+      distances[start] = 0;
+
+      for (let i = 0; i < vertices.length - 1; i += 1) {
+        let updated = false;
+
+        for (const edge of edges) {
+          if (
+            distances[edge.from] !== Infinity &&
+            distances[edge.from] + edge.weight < distances[edge.to]
+          ) {
+            distances[edge.to] = distances[edge.from] + edge.weight;
+            previous[edge.to] = edge.from;
+            updated = true;
+          }
+        }
+
+        if (!updated) {
+          break;
+        }
+      }
+
+      let hasNegativeCycle = false;
+      const affectedVertices = new Set();
+
+      for (const edge of edges) {
+        if (
+          distances[edge.from] !== Infinity &&
+          distances[edge.from] + edge.weight < distances[edge.to]
+        ) {
+          hasNegativeCycle = true;
+          if (!witnessEdge) {
+            witnessEdge = edge;
+          }
+          affectedVertices.add(edge.from);
+          affectedVertices.add(edge.to);
+        }
+      }
+
+      if (affectedVertices.size > 0) {
+        const adjacency = {};
+
+        for (const vertex of vertices) {
+          adjacency[vertex] = [];
+        }
+
+        for (const edge of edges) {
+          adjacency[edge.from].push(edge.to);
+        }
+
+        const queue = Array.from(affectedVertices);
+        let index = 0;
+
+        while (index < queue.length) {
+          const current = queue[index];
+          index += 1;
+
+          for (const next of adjacency[current]) {
+            if (!affectedVertices.has(next)) {
+              affectedVertices.add(next);
+              queue.push(next);
+            }
+          }
+        }
+      }
+
+      return {
+        distances: distances,
+        previous: previous,
+        hasNegativeCycle: hasNegativeCycle,
+        affectedVertices: affectedVertices,
+        witnessEdge: witnessEdge
+      };
+    }
+
+    function restorePath(previous, start, finish) {
+      const path = [];
+      let current = finish;
+
+      while (current !== null) {
+        path.push(current);
+        if (current === start) {
+          break;
+        }
+        current = previous[current];
+      }
+
+      if (path[path.length - 1] !== start) {
+        return null;
+      }
+
+      return path.reverse();
+    }
+
+    function formatPath(path) {
+      return path ? path.join(" → ") : "Путь недоступен";
+    }
+
+    function formatDistance(value) {
+      return value === Infinity ? "∞" : String(value);
+    }
+
+    function buildWeightMap(edges) {
+      const map = new Map();
+      for (const edge of edges) {
+        map.set(edge.from + "->" + edge.to, edge.weight);
+      }
+      return map;
+    }
+
+    function formatNumberWithSign(value) {
+      return value < 0 ? "(" + value + ")" : String(value);
+    }
+
+    function describePathCalculation(path, edges) {
+      if (!path || path.length < 2) {
+        return "Путь отсутствует";
+      }
+
+      const weightMap = buildWeightMap(edges);
+      const parts = [];
+      let sum = 0;
+
+      for (let i = 0; i < path.length - 1; i += 1) {
+        const from = path[i];
+        const to = path[i + 1];
+        const weight = weightMap.get(from + "->" + to);
+        parts.push(formatNumberWithSign(weight));
+        sum += weight;
+      }
+
+      return formatPath(path) + ": " + parts.join(" + ") + " = " + sum;
+    }
+
+    function describeRelaxationWitness(result) {
+      if (!result.witnessEdge) {
+        return "Дополнительных улучшений после основных итераций нет.";
+      }
+
+      const edge = result.witnessEdge;
+      const left = result.distances[edge.from];
+      const right = result.distances[edge.to];
+      const improved = left + edge.weight;
+
+      return (
+        "После |V|-1 итераций ребро " +
+        edge.from + " → " + edge.to +
+        " всё ещё улучшает расстояние: " +
+        formatDistance(left) + " + " + formatNumberWithSign(edge.weight) +
+        " = " + improved + " < " + formatDistance(right) +
+        ". Значит, достижим отрицательный цикл."
+      );
+    }
+
+    function parseEdgeList(text) {
+      const lines = text
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean);
+
+      if (lines.length === 0) {
+        throw new Error("поле ввода пустое");
+      }
+
+      return lines.map((line, index) => {
+        const parts = line.split(/\s+/);
+        if (parts.length !== 3) {
+          throw new Error("строка " + (index + 1) + " должна содержать 3 значения");
+        }
+
+        const weight = Number(parts[2]);
+        if (Number.isNaN(weight)) {
+          throw new Error("в строке " + (index + 1) + " вес должен быть числом");
+        }
+
+        return {
+          from: parts[0],
+          to: parts[1],
+          weight: weight
+        };
+      });
+    }
+
+    function parseMatrix(text) {
+      const rows = text
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line, index) => {
+          const values = line.split(/\s+/).map(Number);
+          if (values.some((value) => Number.isNaN(value))) {
+            throw new Error("в строке матрицы " + (index + 1) + " есть нечисловое значение");
+          }
+          return values;
+        });
+
+      if (rows.length === 0) {
+        throw new Error("матрица пустая");
+      }
+
+      const size = rows[0].length;
+      if (size === 0) {
+        throw new Error("в матрице нет столбцов");
+      }
+
+      for (let i = 0; i < rows.length; i += 1) {
+        if (rows[i].length !== size) {
+          throw new Error("все строки матрицы должны быть одинаковой длины");
+        }
+      }
+
+      return rows;
+    }
+
+    function adjacencyMatrixToEdges(matrix) {
+      const edges = [];
+
+      for (let i = 0; i < matrix.length; i += 1) {
+        for (let j = 0; j < matrix[i].length; j += 1) {
+          if (i !== j && matrix[i][j] !== 0) {
+            edges.push({
+              from: String(i),
+              to: String(j),
+              weight: matrix[i][j]
+            });
+          }
+        }
+      }
+
+      return edges;
+    }
+
+    function setResult(id, html, isError) {
+      const block = document.getElementById(id);
+      block.innerHTML = html;
+      block.style.borderLeftColor = isError ? "var(--error)" : "var(--accent)";
+      block.style.background = isError ? "var(--error-bg)" : "#fff7ef";
+      block.style.color = isError ? "var(--error)" : "var(--text)";
+    }
+
+    function solveTask1() {
+      try {
+        const edges = parseEdgeList(document.getElementById("task1Input").value);
+        const result = bellmanFord(collectVertices(edges), edges, "A");
+        const pathB = restorePath(result.previous, "A", "B");
+        const pathC = restorePath(result.previous, "A", "C");
+        const pathD = restorePath(result.previous, "A", "D");
+        const pathE = restorePath(result.previous, "A", "E");
+
+        setResult(
+          "task1Result",
+          "<strong>A:</strong> " + formatDistance(result.distances.A) + "<br>" +
+          "Стартовая вершина, поэтому расстояние равно 0.<br><br>" +
+          "<strong>B:</strong> " + formatDistance(result.distances.B) + "<br>" +
+          describePathCalculation(pathB, edges) + "<br><br>" +
+          "<strong>C:</strong> " + formatDistance(result.distances.C) + "<br>" +
+          describePathCalculation(pathC, edges) + "<br><br>" +
+          "<strong>D:</strong> " + formatDistance(result.distances.D) + "<br>" +
+          describePathCalculation(pathD, edges) + "<br><br>" +
+          "<strong>E:</strong> " + formatDistance(result.distances.E) + "<br>" +
+          describePathCalculation(pathE, edges),
+          false
+        );
+      } catch (error) {
+        setResult("task1Result", "Ошибка: " + error.message, true);
+      }
+    }
+
+    function solveTask2() {
+      try {
+        const edges = parseEdgeList(document.getElementById("task2Input").value);
+        const result = bellmanFord(collectVertices(edges), edges, "A");
+
+        setResult(
+          "task2Result",
+          "<strong>Обнаружен цикл отрицательного веса:</strong> " + String(result.hasNegativeCycle) + "<br><br>" +
+          describeRelaxationWitness(result),
+          false
+        );
+      } catch (error) {
+        setResult("task2Result", "Ошибка: " + error.message, true);
+      }
+    }
+
+    function solveTask3() {
+      try {
+        const edges = parseEdgeList(document.getElementById("task3Input").value);
+        const result = bellmanFord(collectVertices(edges), edges, "S");
+        const path = restorePath(result.previous, "S", "F");
+
+        if (result.affectedVertices.has("F")) {
+          setResult(
+            "task3Result",
+            "<strong>Кратчайший путь не определён.</strong><br>" +
+            "Есть достижимый отрицательный цикл, из которого можно попасть в F.<br><br>" +
+            describeRelaxationWitness(result),
+            false
+          );
+          return;
+        }
+
+        setResult(
+          "task3Result",
+          "<strong>Длина:</strong> " + formatDistance(result.distances.F) + "<br>" +
+          "<strong>Путь:</strong> " + formatPath(path) + "<br>" +
+          "<strong>Счёт:</strong> " + describePathCalculation(path, edges),
+          false
+        );
+      } catch (error) {
+        setResult("task3Result", "Ошибка: " + error.message, true);
+      }
+    }
+
+    function solveTask4() {
+      try {
+        const matrix = parseMatrix(document.getElementById("task4Input").value);
+        const edges = adjacencyMatrixToEdges(matrix);
+        const vertices = matrix.map(function (_, index) {
+          return String(index);
+        });
+        const result = bellmanFord(vertices, edges, "0");
+
+        let html = "";
+        for (let i = 0; i < vertices.length; i += 1) {
+          const vertex = vertices[i];
+          const path = restorePath(result.previous, "0", vertex);
+          html += "<strong>" + vertex + ":</strong> " + formatDistance(result.distances[vertex]);
+          if (vertex === "0") {
+            html += "<br>Стартовая вершина, поэтому расстояние равно 0.";
+          } else {
+            html += "<br>" + describePathCalculation(path, edges);
+          }
+          if (i < vertices.length - 1) {
+            html += "<br><br>";
+          }
+        }
+
+        setResult("task4Result", html, false);
+      } catch (error) {
+        setResult("task4Result", "Ошибка: " + error.message, true);
+      }
+    }
+
+    function solveTask5() {
+      try {
+        const edges = parseEdgeList(document.getElementById("task5Input").value);
+        const result = bellmanFord(collectVertices(edges), edges, "A");
+        const path = restorePath(result.previous, "A", "D");
+
+        setResult(
+          "task5Result",
+          "<strong>Длина:</strong> " + formatDistance(result.distances.D) + "<br>" +
+          "<strong>Путь:</strong> " + formatPath(path) + "<br>" +
+          "<strong>Счёт:</strong> " + describePathCalculation(path, edges),
+          false
+        );
+      } catch (error) {
+        setResult("task5Result", "Ошибка: " + error.message, true);
+      }
+    }
+
+    function solveTask(taskNumber) {
+      if (taskNumber === "1") solveTask1();
+      if (taskNumber === "2") solveTask2();
+      if (taskNumber === "3") solveTask3();
+      if (taskNumber === "4") solveTask4();
+      if (taskNumber === "5") solveTask5();
+    }
+
+    document.querySelectorAll("button[data-task]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        solveTask(button.dataset.task);
+      });
+    });
+
+    solveTask1();
+    solveTask2();
+    solveTask3();
+    solveTask4();
+    solveTask5();
+  </script>
+</body>
+</html>
